@@ -1,0 +1,136 @@
+---
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import { docs } from "../../docs";
+import { withBase } from "../../consts";
+
+export function getStaticPaths() {
+  return docs.map((doc,index) => ({
+    params: { slug:doc.slug === "README" ? undefined : doc.slug },
+    props: {index}
+  }));
+}
+const { index } = Astro.props;
+const page = docs[index];
+const previous = docs[index-1], next = docs[index+1];
+const toc = page.headings.filter(h => h.level === "h2");
+---
+<Base title={`${page.title} · Metis docs`} description={`${page.title} — Metis documentation for coordinating coding agents through Git.`}>
+  <main class="wrap">
+    <aside>
+      <button id="search" class="row" hidden><Icon name="search"/> Find a section <kbd>/</kbd></button>
+      <nav aria-label="Docs">
+        <details open>
+          <summary class="label">Documentation</summary>
+          {docs.map(doc => <a href={doc.url} aria-current={page===doc ? "page" : undefined}>{doc.label}</a>)}
+          <a href={withBase("#install")}>Install Metis ↗</a>
+        </details>
+      </nav>
+    </aside>
+    <article class:list={{overview: page.slug === "README"}}>
+      <div set:html={page.html} />
+      <div class="row adjacent">
+        {previous && <a href={previous.url}>← {previous.label}</a>}
+        {next && <a href={next.url}>{next.label} →</a>}
+      </div>
+    </article>
+    <nav class="toc" aria-label="On this page">
+      <p class="label">On this page</p>
+      {toc.map(h => <a href={`#${h.id}`}>{h.text}</a>)}
+      <a class="source" href={page.github} rel="noopener">Source · {page.revision} ↗</a>
+    </nav>
+  </main>
+  <dialog aria-label="Find a documentation section">
+    <form method="dialog" class="row">
+      <Icon name="search"/><input autofocus type="search" aria-label="Find a section" placeholder="Find a section or command…" />
+      <button>Close</button>
+    </form>
+    <div id="results">
+      {docs.map(doc => doc.headings.map(h => <a href={doc.url+"#"+h.id}><small>{doc.label}</small> {h.text}</a>))}
+      <p hidden>No matching sections.</p>
+    </div>
+  </dialog>
+</Base>
+<script>
+  const dialog = document.querySelector("dialog")!;
+  const open = document.querySelector<HTMLButtonElement>("#search")!;
+  const input = dialog.querySelector("input")!;
+  const results = [...dialog.querySelectorAll("a")];
+  open.hidden = false;
+  open.onclick = () => { dialog.showModal(); input.select(); };
+  document.addEventListener("keydown",event => {
+    if (!dialog.open && event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      open.click();
+    }
+  });
+  input.oninput = () => {
+    const words = input.value.toLowerCase().trim().split(/\s+/);
+    results.forEach(link => link.hidden = !words.every(word => link.textContent!.toLowerCase().includes(word)));
+    dialog.querySelector("p")!.hidden = results.some(link => !link.hidden);
+  };
+  input.onkeydown = event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      results.find(link => !link.hidden)?.click();
+    }
+  };
+  results.forEach(link => link.onclick = () => dialog.close());
+  const menu = document.querySelector("aside details")!;
+  const narrow = matchMedia("(max-width: 48rem)");
+  function resize() { menu.toggleAttribute("open",!narrow.matches); }
+  narrow.onchange = resize;
+  resize();
+</script>
+<style>
+  main { display: grid; grid-template-columns: 13rem minmax(0,1fr) 12rem; gap: var(--space-6); padding-block: var(--space-6); }
+  aside,.toc { position: sticky; top: var(--space-4); align-self: start; max-height: calc(100dvh - var(--space-6)); overflow: auto; }
+  nav,dialog { font-size: var(--text-sm); }
+  nav a,dialog a { display: block; padding: var(--space-2); border-radius: var(--radius); color: var(--color-muted); text-decoration: none; }
+  nav a:hover,dialog a:hover,[aria-current] { color: var(--color-text); background: var(--soft); }
+  [aria-current] { font-weight: var(--weight-bold); color: var(--color-accent); }
+  .label { margin: var(--space-2); }
+  summary { cursor: pointer; }
+  .source,.adjacent { border-top: var(--rule); margin-top: var(--space-4); padding-block: var(--space-3); }
+  .adjacent { justify-content: space-between; }
+  #search { width: 100%; font-size: var(--text-sm); margin-bottom: var(--space-4); border: var(--rule); }
+  kbd { margin-left: auto; }
+  dialog { width: min(94%,36rem); margin: 12dvh auto; background: var(--color-bg); color: var(--color-text); border: var(--rule); border-radius: var(--radius); }
+  dialog::backdrop { background: color-mix(in srgb,var(--ink) 70%,transparent); }
+  input { flex: 1; min-width: 0; background: transparent; padding: var(--space-2); border: none; }
+  #results { margin-top: var(--space-3); height: 50dvh; overflow: auto; }
+  #results a { color: var(--color-text); overflow-wrap: anywhere; }
+  #results small { display: block; }
+  article { overflow-wrap: anywhere; }
+  article :global(h1) { font-size: var(--title); }
+  article :global(:is(h2,h3,h4)) { margin-top: var(--space-6); }
+  article :global(:target) { background: var(--soft); outline: 2px solid var(--color-accent); outline-offset: var(--space-1); }
+  article :global(:is(h2,h3,h4) code) { letter-spacing: normal; font-size: .82em; }
+  article :global(:is(p,ol,ul,.scroll,.snippet,pre,hr,blockquote,.diagram)) { margin-block: var(--space-4); }
+  article :global(li) { margin-top: var(--space-2); }
+  article :global(blockquote) { border-left: var(--space-1) solid var(--color-accent); padding-left: var(--space-3); }
+  article :global(.scroll) { overflow-x: auto; }
+  article :global(table) { border-collapse: collapse; width: 100%; font-size: var(--text-sm); overflow-wrap: normal; }
+  article :global(th) { background: var(--soft); text-align: left; }
+  article :global(:is(th,td)) { padding: var(--space-2); border: var(--rule); vertical-align: top; min-width: 9em; }
+  .overview :global(.scroll:first-of-type table) { display: block; }
+  .overview :global(.scroll:first-of-type thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .overview :global(.scroll:first-of-type tbody) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: var(--space-3); }
+  .overview :global(.scroll:first-of-type tr) { display: block; position: relative; border: var(--rule); border-radius: var(--radius); padding: var(--space-3); }
+  .overview :global(.scroll:first-of-type td:nth-child(2) a::after) { content: ""; position: absolute; inset: 0; }
+  .overview :global(.scroll:first-of-type tr:hover) { border-color: var(--color-accent); }
+  .overview :global(.scroll:first-of-type td) { display: block; padding: 0; border: none; color: var(--color-muted); }
+  .overview :global(.scroll:first-of-type td:nth-child(2)) { font-size: var(--text-base); font-weight: var(--weight-bold); margin-block: var(--space-2); color: var(--color-text); }
+  article :global(pre) { font-size: var(--text-sm); }
+  article :global(.diagram svg) { margin: auto; }
+  @media(max-width: 68rem) {
+    main { grid-template-columns: 13rem minmax(0,1fr); gap: var(--space-4); }
+    .toc { grid-column: 2; position: static; max-height: none; }
+    .toc > :not(.source) { display:none; }
+  }
+  @media(max-width: 48rem) {
+    main { display: block; padding-top: var(--space-4); }
+    aside { position: static; margin-bottom: var(--space-5); max-height: none; }
+    article :global(h2) { font-size: var(--text-xl); }
+  }
+</style>

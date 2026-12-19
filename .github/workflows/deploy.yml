@@ -2,7 +2,7 @@
 #
 # `dev` is the integration branch and never deploys; the human merges
 # dev → main to release (OVERVIEW.md §8). That release step is the only
-# automatic trigger here.
+# website release trigger. Rebuild daily to pick up upstream docs.
 #
 # The verify gate: `npm run verify` is `astro check && astro build` — the same
 # command the metis protocol runs, which ADR-0006 names directly. It is both
@@ -17,6 +17,8 @@
 name: Deploy to GitHub Pages
 
 on:
+  schedule:
+    - cron: "23 4 * * *"
   push:
     branches: [main]
   # Manual re-run, e.g. after the Pages source is switched on for the first
@@ -41,6 +43,8 @@ concurrency:
 
 jobs:
   build:
+    env:
+      METIS_SOURCE: .upstream
     # ADR-0006: `dev` never deploys. The `push` trigger already restricts
     # itself to main; this guard is what extends that to `workflow_dispatch`,
     # which would otherwise run this workflow from any ref the dispatcher
@@ -60,6 +64,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Read current Metis documentation
+        uses: actions/checkout@v7
+        with:
+          repository: techspeque/metis
+          ref: main
+          path: .upstream
+          persist-credentials: false
+          sparse-checkout: |
+            docs
+            README.md
+          sparse-checkout-cone-mode: false
 
       - name: Set up Node
         uses: actions/setup-node@v7

@@ -10,24 +10,7 @@
    the swap degrades gracefully (both faces match their fallback category).
    ============================================================================= */
 
-/* Display / text face — Space Grotesk (variable, wght 300–700). */
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/space-grotesk-variable.woff2") format("woff2");
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Mono face — JetBrains Mono (variable, wght 100–800). Terminal/code copy is
-   a first-class design element, so the full weight axis is kept available. */
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/jetbrains-mono-variable.woff2") format("woff2");
-  font-weight: 100 800;
-  font-style: normal;
-  font-display: swap;
-}
+/* Base.astro emits the font faces with base-aware preload URLs in dev and production. */
 
 /* Enrich the token-layer font stacks with the real faces (cascade override of
    tokens.css :root). Fallbacks mirror the tokens.css contract so a missing or
