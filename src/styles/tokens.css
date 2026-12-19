@@ -109,7 +109,32 @@
 
   /* --- Layout & motion ---------------------------------------------------- */
   --measure: 68ch;          /* readable line length      */
-  --container-max: 72rem;   /* page container max-width  */
+  --container-max: 76rem;
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --hero: clamp(3rem, 6vw, 5.4rem);
+  --title: clamp(2rem, 4vw, 3.25rem);
+  --lead: clamp(1.05rem, 1.55vw, 1.28rem);
+  --section: clamp(3rem, 6vw, 5.5rem);
+  --button: 3.125rem;
+  --icon: 1.25rem;
+  --rule: 1px solid var(--color-border);
+  --gold: #f5bb50;
+  /* Pixel illustration palette */
+  --line: #211c21;
+  --brown: #93502e;
+  --amber: #db832e;
+  --sun: #ffbf42;
+  --sand: #efbe72;
+  --cream: #fff0c1;
+  --sea: #226e69;
+  --mint: #47b39c;
+  --success: light-dark(var(--aegean-deep), #70d6b8);
+  --soft: color-mix(in srgb, var(--color-text) 5%, transparent);
+  --panel: #15191f;
+  --panel-muted: #b7bfc9;
+  --panel-border: #343940;
+  --tracking: -.045em;
+  color-scheme: light dark;
   --radius: 0.5rem;
   --duration-fast: 200ms;
   --duration-base: 300ms;
@@ -156,6 +181,7 @@
 
 /* Manual dark — mirrors the dark defaults on `:root` above. */
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --color-bg: var(--ink);
   --color-surface: var(--ink-surface);
   --color-text: var(--parchment);
@@ -173,6 +199,7 @@
    block above. Same eleven properties, same values, same contrast ratios (see
    the LIGHT rows of the ratio table). Edit the two together, always. */
 :root[data-theme="light"] {
+  color-scheme: light;
   --color-bg: var(--parchment);
   --color-surface: var(--parchment-raised);
   --color-text: var(--ink);

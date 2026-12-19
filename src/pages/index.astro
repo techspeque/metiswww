@@ -1,142 +1,139 @@
 ---
-/**
- * Home page — the single page for v1 (OVERVIEW.md §2.3).
- * Composes the six content sections in order inside one <main> landmark, with
- * the Footer as a sibling of <main> rather than its last child (ADR-0004: a
- * footer nested in main never maps to the `contentinfo` landmark; phase 0's
- * "six components inside one main" criterion is superseded for Footer).
- *
- * Rendered through Base.astro. Container styling consumes tokens only; section
- * internals are styled by each component's own scoped styles. Footer.astro
- * repeats these container rules for itself — Astro scopes styles to the
- * elements in their own template, so the `main` rule below cannot reach a
- * sibling component's root element.
- *
- * --- The reveal system (ADR-0005) ---------------------------------------
- *
- * This page owns BOTH halves of the site's scroll-triggered motion: the one
- * inline script permitted by ADR-0005, and the CSS contract that script
- * drives. They live together deliberately — the script is meaningless without
- * the rules keyed off the class it adds, and splitting them would leave the
- * budget-capped script in one file and its only observable effect in another.
- *
- * The contract, in three parts:
- *
- *   1. A section opts in by putting `data-reveal` on its root element. The
- *      observer watches every such element and adds `is-revealed` once, then
- *      unobserves — the reveal plays once and never re-arms.
- *   2. Inside an opted-in section, elements carrying `.reveal` animate. The
- *      class is an explicit opt-in rather than a `> *` descendant sweep so a
- *      section can animate its own internals on its own terms: Protocol
- *      already staggers `.state`/`.loop` off `is-revealed`, and a generic
- *      child rule would fade the whole `<ol>` in on top of that.
- *   3. Stagger is `--reveal-delay`, set by the owning component on its own
- *      `.reveal` elements. Components choreograph; this page only supplies
- *      the mechanism.
- *
- * Why `is:global` rather than global.css: the mechanism belongs next to the
- * script that drives it, and this slice's declared scope does not include
- * src/styles/global.css. If a later slice grows a second consumer of the
- * reveal system outside this page, that is the moment to promote it.
- *
- * Never-invisible rule (ADR-0005). The animation is applied ONLY when
- * `is-revealed` is present AND motion is not reduced. Nothing anywhere sets a
- * hidden base state, so with JS off, with the observer unsupported, or under
- * `prefers-reduced-motion: reduce`, every section renders complete and
- * immediately — the class adds motion, never visibility. `backwards` fill is
- * what makes that possible: it holds the start frame through the stagger
- * delay, so the delay needs no `opacity: 0` base to hide behind.
- *
- * The script is `is:inline` because ADR-0005 mandates an *inline* observer; a
- * processed <script> would be bundled to an external module. is:inline is
- * passed through verbatim and never minified, so it is written hand-minified
- * on one line, and it is placed after the content so the elements it queries
- * exist. Budget: ≤ 1024 bytes in dist (ADR-0005 gate).
- *
- * Options: no `threshold`, because intersectionRatio is a fraction of the
- * target's OWN height and a section taller than the viewport could never
- * reach a fractional threshold on a narrow phone (the trap phase-1-ws-1.2
- * documented for the diagram). Instead the default 0 threshold is pulled in
- * by a -10% bottom `rootMargin`, so a section arms once its top edge is a
- * little way into the viewport rather than the instant it grazes the fold.
- * One consequence, stated so it is not a discovery: a section shorter than
- * 10% of the viewport height sitting flush at the very bottom of the page
- * could never intersect the shrunk root. None of the five opted-in sections
- * is anywhere near that short, and the last of them (Install) is followed by
- * the footer, so none sits flush at the bottom.
- *
- * This rationale lives in the frontmatter, not in an HTML comment beside the
- * script: frontmatter comments are compiled away, while an HTML comment
- * naming a script element literally would survive into dist and break the
- * phase gate's "exactly one script element in dist/index.html" count.
- */
 import Base from "../layouts/Base.astro";
-import Hero from "../components/Hero.astro";
-import Problem from "../components/Problem.astro";
-import Personas from "../components/Personas.astro";
-import Protocol from "../components/Protocol.astro";
-import Workflow from "../components/Workflow.astro";
-import Install from "../components/Install.astro";
-import Footer from "../components/Footer.astro";
+import Owl from "../components/Owl.astro";
+import Icon from "../components/Icon.astro";
+import { withBase } from "../consts";
+import { readFileSync } from "node:fs";
+import { source } from "../source";
 
-const title = "metis — the meta-harness for AI coding agents";
-const description =
-  "metis governs AI coding agents with a disciplined protocol: one slice at a time, file scope as a contract, and cross-vendor review — so scope creep, self-review, and lost context stop happening.";
+const readme = readFileSync(`${source}/README.md`, "utf8");
+const installers = [
+  ["macOS / Linux", "curl -fsSL "],
+  ["Windows", "irm "],
+  ["Go", "go install "],
+].map(([label, prefix]) => {
+  const command = readme.split("\n").find(line => line.startsWith(prefix));
+  if (!command) throw new Error(`Missing ${label} installer in Metis README`);
+  return { label, command };
+});
+const steps = [
+  ["Brief", "Decide what happens when someone enters 101%. Write down the answer (save 100%) and the two files the agent can change.", "metis brief phase-1-ws-1.1 --write"],
+  ["Code", "The coder implements the change and tests the boundaries. Metis runs the verification command you set for the project.", "metis verify --post"],
+  ["Review", "The reviewer checks the diff against the brief. If the code rejects 101% instead, the reviewer sends it back with a finding.", "metis log phase-1-ws-1.1 --validate"],
+];
+const guides = [
+  ["Start a project", "Turn a plan into a queue of changes.", "workflow/"],
+  ["Connect agents", "Assign models to roles and choose a reviewer.", "routing/"],
+  ["Automate a run", "Preview the loop and decide where it stops.", "commands/#metis-auto"],
+  ["Resume after a stop", "Find the cause and the next safe command.", "troubleshooting/"],
+];
 ---
-
-<Base title={title} description={description}>
-  <main>
-    <Hero />
-    <Problem />
-    <Personas />
-    <Protocol />
-    <Workflow />
-    <Install />
+<Base title="Metis — Keep AI coding agents in scope" description="Metis is an open-source CLI that coordinates coding agents through Git. Define the scope, run your tests and hand each change to a reviewer.">
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <p class="label row"><Icon name="terminal"/> Open source CLI</p>
+        <h1>AI coding agents,<br/>kept in <span>scope.</span></h1>
+        <p class="intro">Metis gives each agent one change at a time, checks which files it touched, and hands the work to a reviewer. Git keeps the context between sessions.</p>
+        <div class="row actions">
+          <a class="action primary" href={withBase("docs/quickstart/")}>Get started <Icon name="arrow"/></a>
+          <a class="action" href={withBase("docs/")}><Icon name="book"/> Read the docs</a>
+        </div>
+      </div>
+      <Owl />
+    </section>
+    <section id="install" aria-label="Install Metis">
+      <div class="row controls">
+        <h2 class="row"><Icon name="terminal"/>Install</h2>
+        {installers.map(({label},i) => <button hidden aria-pressed={i===0}>{label}</button>)}
+      </div>
+      {installers.map(({label,command}) => <div class="command row">
+        <noscript>{label}:</noscript>
+        <span aria-hidden="true">$</span><code>{command}</code>
+      </div>)}
+    </section>
+    <div class="notes row">
+      <p>Open a new terminal and run <code>metis version</code> to verify.</p>
+      <a href="https://github.com/techspeque/metis/releases/latest" rel="noopener">Download binaries ↗</a>
+    </div>
+    <section class="band">
+      <p class="label">How it works</p>
+      <h2>One change, three roles.</h2>
+      <p>Metis calls a reviewable change a <strong>slice</strong>. Here’s one from the quick start.</p>
+      <ol>
+        {steps.map(([name, text, cmd],i) => <li>
+          <h3><span class="label">0{i+1}</span> {name}</h3>
+          <p>{text}</p>
+          <code>{cmd}</code>
+        </li>)}
+      </ol>
+      <a href={withBase("docs/quickstart/")}>Try the full example without an AI account →</a>
+    </section>
+    <section class="band guides">
+      <div><p class="label">Field guide</p><h2>Work your way.</h2>
+        <p>Copy a prompt with <code>metis handoff</code>, start one agent with <code>metis launch</code>, or preview an automated run with <code>metis auto --dry-run</code>.</p>
+      </div>
+      <div>{guides.map(([title,text,path]) =>
+        <a href={withBase(`docs/${path}`)}><strong>{title}</strong><p>{text}</p><Icon name="arrow"/></a>
+      )}</div>
+    </section>
   </main>
-  <Footer />
-  <script is:inline>const o=new IntersectionObserver((es,ob)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-revealed");ob.unobserve(e.target)}}),{rootMargin:"0px 0px -10% 0px"});document.querySelectorAll("[data-reveal]").forEach(t=>o.observe(t))</script>
 </Base>
-
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".controls button");
+  const commands = document.querySelectorAll<HTMLElement>(".command");
+  function select(index: number) {
+    buttons.forEach((button, i) => {
+      button.hidden = false;
+      button.setAttribute("aria-pressed", String(index === i));
+      commands[i].hidden = index !== i;
+    });
+  }
+  buttons.forEach((button,i) => button.onclick = () => select(i));
+  select(navigator.platform.startsWith("Win") ? 1 : 0);
+</script>
 <style>
-  main {
-    max-width: var(--container-max);
-    margin-inline: auto;
-    padding-inline: var(--space-4);
+  .hero { display: grid; grid-template-columns: 56% 44%; align-items: center; padding-block: var(--section); }
+  .hero > :global(.owl) { width: 100%; }
+  h1 { font-size: var(--hero); line-height: 1.04; margin-block: var(--space-4); }
+  h1 span { color: light-dark(var(--gold-deep), var(--gold)); }
+  .intro { font-size: var(--lead); max-width: 46ch; color: var(--color-muted); }
+  .actions { margin-top: var(--space-5); gap: var(--space-3); flex-wrap: wrap; }
+  #install { background: var(--panel); color: var(--parchment); border-radius: var(--radius); border: 1px solid var(--panel-border); overflow: hidden; }
+  .controls { border-bottom: 1px solid var(--panel-border); gap: var(--space-4); padding-inline: var(--space-4); }
+  .controls h2 { font-size: var(--text-base); letter-spacing: normal; margin-right: var(--space-2); }
+  .controls :global(svg), .command span { color: var(--gold); }
+  .controls button { font: var(--text-sm) var(--font-mono); color: var(--panel-muted); border-radius: 0; padding: var(--space-3) 0; border-bottom: 2px solid transparent; }
+  .controls button[aria-pressed=true] { color: var(--gold); border-color: currentColor; }
+  .controls button:hover { color: var(--parchment); }
+  .command { padding: var(--space-4); gap: var(--space-3); font-family: var(--font-mono); }
+  .command code { background: none; padding: 0; color: inherit; overflow-wrap: anywhere; margin-right: auto; }
+  .notes { margin-block: var(--space-3) var(--section); justify-content: space-between; color: var(--color-muted); font-size: var(--text-sm); flex-wrap: wrap; }
+  .band { padding-block: var(--section); border-top: var(--rule); }
+  .band h2 { font-size: var(--title); margin-block: var(--space-2) var(--space-3); }
+  .band p:not(.label) { color: var(--color-muted); }
+  ol,.guides { display: grid; gap: var(--space-6); }
+  ol { list-style: none; grid-template-columns: repeat(3,1fr); margin-block: var(--space-6) var(--space-5); padding: 0; }
+  li { border-top: var(--rule); padding-top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+  li .label { margin-right: var(--space-2); vertical-align: middle; }
+  li code { font-size: var(--text-sm); margin-top: auto; padding: var(--space-2); overflow-wrap: anywhere; }
+  .guides { grid-template-columns: 2fr 3fr; }
+  .guides a { display: grid; grid-template-columns: 1fr auto; text-decoration: none; border-bottom: var(--rule); padding-block: var(--space-3); }
+  .guides a:hover { background: var(--soft); }
+  .guides a :global(svg) { grid-area: 1/2/3/3; align-self: center; }
+  @media(max-width: 58rem) {
+    .hero { grid-template-columns: 61% 39%; }
+    ol,.guides { grid-template-columns: 1fr; gap: var(--space-4); }
   }
-</style>
-
-<style is:global>
-  /* --- Reveal system (ADR-0005) -----------------------------------------
-     Unscoped on purpose: these rules have to reach `.reveal` elements
-     rendered by the section components, which Astro's scoped selectors
-     cannot do from a page. See the frontmatter for the full contract.
-
-     300ms (--duration-base) sits at the top of the 200-300ms envelope
-     OVERVIEW §3.2 specifies for section reveals, and inside ADR-0002's
-     wider 200-700ms one. 16px (--space-3) is the maximum translate the
-     plan allows. Nothing loops: one iteration, `backwards` fill, no
-     `forwards` — the animation ends on the same frame the base rules
-     already render. */
-  @media (prefers-reduced-motion: no-preference) {
-    [data-reveal].is-revealed .reveal {
-      animation: reveal-in var(--duration-base) var(--ease-out) backwards;
-      animation-delay: var(--reveal-delay, 0ms);
-    }
-  }
-
-  /* Global by necessity, not by choice: Astro does not scope @keyframes
-     names even inside a scoped block (the built CSS keeps `state-in`
-     verbatim), so four per-component copies of this would be four
-     colliding global definitions of the same name. One definition, in the
-     one file that owns the mechanism. */
-  @keyframes reveal-in {
-    from {
-      opacity: 0;
-      transform: translateY(var(--space-3));
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  @media(max-width: 45rem) {
+    .hero { display: flex; flex-direction: column; align-items: start; padding-bottom: var(--space-4); }
+    .hero > :global(.owl) { width: 68%; max-width: 18rem; align-self: center; margin-top: var(--space-4); }
+    h1 { font-size: 10.6vw; }
+    .actions { gap: var(--space-2); }
+    .action { font-size: var(--text-sm); padding-inline: var(--space-2); flex: auto; }
+    .controls,.command { padding-inline: var(--space-3); gap: var(--space-2); justify-content: space-between; }
+    .controls button,.command { font-size: var(--text-xs); }
+    .controls h2 { font-size: 0; gap: 0; margin: 0; }
+    .command { align-items: start; }
   }
 </style>
