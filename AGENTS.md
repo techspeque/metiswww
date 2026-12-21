@@ -1,29 +1,5 @@
 # Agent Contract — metiswww
 
-This repository is managed by Metis. ALL autonomous work follows the
-protocol below. These rules are non-negotiable.
-
-## Mandatory
-
-Run `metis kickoff` from step 1 at the start of every session.
-Do NOT skip this. Do NOT start work without following the protocol.
-
-## Hard Rules
-
-1. ONE slice at a time — `metis next` decides which, not you
-2. Brief BEFORE code — commit scope contract before implementation
-3. Scope is a contract — only touch files declared in your brief
-4. Cross-vendor review — you cannot review your own work
-5. `metis commit` for all commits — enforces format, strips attribution
-6. STOP on environment failure — do not modify code to fix a broken sandbox
-7. Dirty tree with in-scope files — resume the interrupted session (read brief, check git log, continue)
-8. Dirty tree with out-of-scope files — STOP and report to human
-9. Reality beats documents — if code contradicts plan, fix the document
-10. No planning in execution — do not re-scope or invent additional work
-11. Report mismatches — if you're the wrong agent for this slice, STOP
-12. Trust the tools — do not walk YAML, compare slugs, or evaluate booleans manually
-13. Exact values come from `-o json` — every read command supports it; never parse human-readable output
-
 ---
 
 # metiswww — Agent Contract
@@ -35,6 +11,7 @@ This contract governs all autonomous work in this repository.
 Source: `OVERVIEW.md`
 
 ---
+
 type: overview
 project: metiswww
 status: living
@@ -151,17 +128,20 @@ reviewable — one component (or one tightly-related group) per slice.
 ## 4. Phases (High-Level Roadmap)
 
 ### Phase 0 — Foundation
+
 Design token system (colors, type scale, spacing), base layout with theme
 handling and OG/meta tags, fonts, and the page skeleton with placeholder
 sections. Establishes the visual language every later slice consumes.
 
 ### Phase 1 — Sections
+
 The real content, one component-group per slice: Hero (typed terminal
 animation + install one-liner), The Problem/Insight (from the metis README,
 condensed), Two Personas split, Protocol/lifecycle animated diagram,
 Install + links footer.
 
 ### Phase 2 — Polish & Ship
+
 Scroll-reveal pass, reduced-motion audit, Lighthouse pass (≥95 on
 performance/accessibility/best-practices/SEO), GitHub Pages deploy workflow,
 custom 404.
@@ -215,6 +195,7 @@ No pasted prompt is needed. The CLI provides all context.
 ## Definition of Done
 
 A slice is done only when ALL hold:
+
 1. Implementation matches the brief in .metis/briefs/<slice-id>.md
 2. Tests proportional to the testing rules exist and pass
 3. `metis verify` is green, confirmed independently by the Reviewer
@@ -258,8 +239,8 @@ Reviews are cross-vendor by default.
 ## Accuracy Rules
 
 Project invariants that must never be violated:
-1. Evidence-report scope claims (which files a scenario examined) must be verified against the filesystem (find/ls/grep), never assumed
 
+1. Evidence-report scope claims (which files a scenario examined) must be verified against the filesystem (find/ls/grep), never assumed
 
 ## Review Checklist
 
@@ -276,7 +257,7 @@ Project invariants that must never be violated:
 ## Tooling Map
 
 | Command | Purpose |
-|---|---|
+| --- | --- |
 | `metis next` | Find active slice, role, required model |
 | `metis kickoff` | Session protocol steps |
 | `metis instructions --for <id>` | Risk-scaled contract for a slice |
